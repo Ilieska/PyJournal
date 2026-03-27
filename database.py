@@ -1,11 +1,42 @@
-import sqlite3
+import psycopg2
 from pathlib import Path
+
+
 
 DATA_FILE = Path("journal.db")
 
+
+def create_database():
+    conn = psycopg2.connect(
+        host="localhost",
+        database="postgres",
+        user="postgres",
+        password="asdasd",
+        port="5432"
+    )
+    conn.autocommit = True
+
+    cursor = conn.cursor()
+    cursor.execute("SELECT 1 FROM pg_database WHERE datname = %s", ("journals_db",))
+
+    if cursor.fetchone() is None:
+        cursor.execute("CREATE DATABASE journals_db")
+        print("Database created.")
+    else:
+        print("Database already exists.")
+
+    cursor.close()
+    conn.close()
     
 def connect_database():
-    return sqlite3.connect(DATA_FILE)
+    return psycopg2.connect(
+        host="localhost",
+        database="postgres",
+        user="postgres",
+        password="asdasd",
+        port="5432"
+    )
+
 
 def create_table_in_db():
     conn = connect_database()
@@ -13,10 +44,10 @@ def create_table_in_db():
     cursor = conn.cursor() #create cursor
     cursor.execute("""--sql
         CREATE TABLE IF NOT EXISTS journals (
-        index_journal INTEGER PRIMARY KEY,
+        index_journal SERIAL PRIMARY KEY,
         datestamp TEXT,
         journal TEXT
-    )""") #Sqlite datatypes: NULL,INTEGER,REAL,TEXT,BLOB ??DATE
+    )""") 
     
     conn.commit() #Commit our command
     conn.close() #Close connection
@@ -35,7 +66,7 @@ def insert_save_listings(datestamp , journal):
     with connect_database() as conn:
         cursor = conn.cursor()
         cursor.execute(
-            "INSERT INTO journals (datestamp, journal) VALUES (?,?)", 
+            "INSERT INTO journals (datestamp, journal) VALUES (%s,%s)", 
             (datestamp , journal))
         conn.commit()
 '''
@@ -43,7 +74,7 @@ def id_exists(choice_id):
     with connect_database() as conn:
         cursor = conn.cursor()
         cursor.execute(
-            "SELECT 1 FROM journals WHERE index_journal = ?",
+            "SELECT 1 FROM journals WHERE index_journal = %s",
             (choice_id,)
         )
         return cursor.fetchone() is not None'''       
@@ -54,7 +85,7 @@ def delete_listings(choice_id):
     with connect_database() as conn:
         cursor = conn.cursor()
         cursor.execute(
-            "DELETE FROM journals WHERE index_journal = ?" ,
+            "DELETE FROM journals WHERE index_journal = %s" ,
             (choice_id,))
         conn.commit()
 
@@ -64,8 +95,8 @@ def update_listings(datestamp , journal, id ):
         cursor = conn.cursor()
         cursor.execute("""
                        UPDATE journals
-                       SET datestamp = ?, journal = ?
-                       WHERE index_journal = ?
+                       SET datestamp = %s, journal = %s
+                       WHERE index_journal = %s
                        """,(datestamp,journal,id))
         conn.commit()
         print("Rows affected:", cursor.rowcount)
@@ -75,7 +106,7 @@ def search_in_listings(search_text):
     with connect_database() as conn:
         cursor = conn.cursor()
         cursor.execute(
-            "SELECT * FROM journals WHERE journal LIKE ?",
+            "SELECT * FROM journals WHERE journal LIKE %s",
             (f"%{search_text}%",))
         data = cursor.fetchall()
         return data

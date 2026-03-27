@@ -1,0 +1,7 @@
+[project]
+name = "pyjournal2"
+version = "0.1.0"
+description = "Application for managing personal notes (journal entries)"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = []

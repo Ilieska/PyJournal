@@ -61,14 +61,14 @@ def get_all_listings():
         data = cursor.fetchall()
         return data
     
-def insert_save_listings(datestamp , journal):
+def insert_save_listings(cursor, datestamp , journal):
    
     with connect_database() as conn:
         cursor = conn.cursor()
         cursor.execute(
             "INSERT INTO journals (datestamp, journal) VALUES (%s,%s)", 
             (datestamp , journal))
-        conn.commit()
+        #conn.commit()
 '''
 def id_exists(choice_id):
     with connect_database() as conn:

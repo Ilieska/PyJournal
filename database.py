@@ -61,7 +61,7 @@ def get_all_listings():
         data = cursor.fetchall()
         return data
     
-def insert_save_listings(cursor, datestamp , journal):
+def insert_save_listings(datestamp , journal):
    
     with connect_database() as conn:
         cursor = conn.cursor()
@@ -101,12 +101,18 @@ def update_listings(datestamp , journal, id ):
         conn.commit()
         print("Rows affected:", cursor.rowcount)
         
-def search_in_listings(search_text):
+def search_in_listings(con, search_text):
    
     with connect_database() as conn:
         cursor = conn.cursor()
         cursor.execute(
-            "SELECT * FROM journals WHERE journal LIKE %s",
-            (f"%{search_text}%",))
-        data = cursor.fetchall()
-        return data
+            """
+            SELECT index_journal, datestamp, journal
+            FROM journals
+            WHERE journal ILIKE %s
+            ORDER BY index_journal
+            """,
+            (f"%{search_text}%",)
+        )
+        results = cursor.fetchall()
+        return results

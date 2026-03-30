@@ -72,8 +72,7 @@ def update_text(args):
     else:
         print(f"List {choice_row} updated successfully at {timestamp}")
     
-  
-
+'''  
 def search_text(args):
     
     data = get_all_listings()
@@ -94,8 +93,23 @@ def search_text(args):
 
     if not found:
         print("Text not found")
-  
-        
+'''
+def search_text(args):
+    text_to_search = input("Enter the text you want to search: ").strip()
+
+    if not text_to_search:
+        print("You must enter text.")
+        return
+
+    with connect_database() as conn:
+        results = search_in_listings(conn, text_to_search)
+
+    if not results:
+        return not_data()
+
+    for number, (journal_id, datestamp, journal) in enumerate(results, start=1):
+        print(f"{number}. [{journal_id}] {datestamp} - {journal}")
+
 def main():
     
     parser = argparse.ArgumentParser(prog='pyjournal')

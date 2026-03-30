@@ -17,7 +17,7 @@ def create_database():
     conn.autocommit = True
 
     cursor = conn.cursor()
-    cursor.execute("SELECT 1 FROM pg_database WHERE datname = %s", ("journals_db",))
+    cursor.execute("SELECT * FROM pg_database WHERE datname = %s", ("journals_db",))
 
     if cursor.fetchone() is None:
         cursor.execute("CREATE DATABASE journals_db")

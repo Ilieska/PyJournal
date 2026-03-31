@@ -1,5 +1,5 @@
 import argparse
-from services.services_journal import *
+import services.services_journal as service
 
 
 def not_data():
@@ -21,13 +21,13 @@ def enum_data(data):
 
 
 def add_text(args):
-    add_journal(args.text)
+    service.add_journal(args.text)
     print("Text added.")
 
 
 def print_text(args):
 
-    data = print_journal()
+    data = service.print_journal()
     enum_data(data)
 
     print("Listings printed.")
@@ -35,7 +35,7 @@ def print_text(args):
 
 def delete_text(args):
 
-    data = print_journal()
+    data = service.print_journal()
 
     if not data:
         return not_data()
@@ -44,11 +44,11 @@ def delete_text(args):
 
     id_journal = int(input("Enter ID to delete: "))
 
-    if not id_exists(id_journal):
+    if not service.id_journal_exists(id_journal):
         print(f"No ID founded: {id_journal}")
         return
 
-    data_to_delete = delete_journal(id_journal)
+    data_to_delete = service.delete_journal(id_journal)
 
     if data_to_delete:
         print(f"Successfully deleted id number: {id_journal}")
@@ -56,7 +56,7 @@ def delete_text(args):
 
 def update_text(args):
 
-    data = print_journal()
+    data = service.print_journal()
 
     if not data:
         return not_data()
@@ -65,12 +65,12 @@ def update_text(args):
 
     id_journal = int(input("Enter ID to update: "))
 
-    if not id_exists(id_journal):
+    if not service.id_journal_exists(id_journal):
         print(f"No ID founded: {id_journal}")
         return
 
     new_text = input("Enter new text: ")
-    data_to_update, used_timestamp = update_journal(id_journal, new_text)
+    data_to_update, used_timestamp = service.update_journal(id_journal, new_text)
 
     if data_to_update:
         print(f"List {id_journal} updated successfully at {used_timestamp}")
@@ -78,13 +78,13 @@ def update_text(args):
 
 def search_text(args):
 
-    data = print_journal()
+    data = service.print_journal()
 
     if not data:
         return not_data()
 
     text_to_search = input("Enter the text you want to search: ")
-    results = search_journal(text_to_search)
+    results = service.search_journal(text_to_search)
 
     if not results:
         print(f"Text not found")

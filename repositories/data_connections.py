@@ -10,7 +10,6 @@ def connect_database():
     return conn
 
 
-
 def create_table_in_db():
     conn = connect_database()
 

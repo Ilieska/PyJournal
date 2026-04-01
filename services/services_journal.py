@@ -9,9 +9,11 @@ def timestamp():  # timestamp for funcs
 def add_journal(text):
     repo.insert_save_listings(timestamp(), text)
 
+
 def id_journal_exists(id_journal):
     return repo.id_exists(id_journal)
-    
+
+
 def print_journal():
 
     data = repo.get_all_listings()

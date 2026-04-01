@@ -63,7 +63,7 @@ def search_for_journal(text_to_search: str):
     found_data = []
 
     for row in results:
-        found_data.append(get_journal(row))
+        found_data.append(get_journals(row))
 
     return found_data
 

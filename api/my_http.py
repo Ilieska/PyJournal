@@ -9,7 +9,7 @@ from services.services_journal import (
     print_journal,
     search_journal,
     update_journal,
-    get_journal_by_id
+    get_journal_by_id,
 )
 
 
@@ -22,13 +22,28 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan)
 
 
-def get_journal_row(row) -> JournalRead:  # changes SQLite rows into JSON-style dictionaries
+def get_journal_row(
+    row,
+) -> JournalRead:  # changes SQLite rows into JSON-style dictionaries
     data = JournalRead(
-        id_journal = row[0],
-        datestamp = row[1],
-        journal = row[2],
+        id_journal=row[0],
+        datestamp=row[1],
+        journal=row[2],
     )
     return data
+
+
+@app.get("/journals/search", response_model=list[JournalRead])
+def search_for_journal(text_to_search: str):
+
+    results = search_journal(text_to_search)
+    found_data = []
+
+    for row in results:
+        found_data.append(get_journal_row(row))
+
+    return found_data
+
 
 @app.get("/journals/{journal_id}", response_model=JournalRead)
 def get_one_journal(journal_id: int):
@@ -38,6 +53,7 @@ def get_one_journal(journal_id: int):
         raise HTTPException(status_code=404, detail="Journal not found")
 
     return get_journal_row(row)
+
 
 @app.get("/journals", response_model=list[JournalRead])
 def get_journals():
@@ -54,18 +70,6 @@ def get_journals():
 def create_journal(journal: JournalCreate):
     add_journal(journal.journal)
     return {"message": "Created"}
-
-
-@app.get("/journals/search", response_model=list[JournalRead])
-def search_for_journal(text_to_search: str):
-    
-    results = search_journal(text_to_search)
-    found_data = []
-
-    for row in results:
-        found_data.append(get_journals(row))
-
-    return found_data
 
 
 @app.delete("/journals/{journal_id}")

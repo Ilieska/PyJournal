@@ -1,71 +1,73 @@
-from .data_connections import *
+import datetime
+
+from sqlalchemy import select
+
+from .data_connections import AsyncSession
+from models import User, Journal
 
 
-def get_all_listings():
-
-    with connect_database() as conn:
-        cursor = conn.cursor()
-        cursor.execute("SELECT * FROM journals")
-        data = cursor.fetchall()
-        return data
+async def get_all_listings(db: AsyncSession) -> list[Journal]:
+    result = await db.execute(select(Journal))
+    return result.scalars().all()
 
 
-def get_listing_by_id(id_journal):
-    with connect_database() as conn:
-        cursor = conn.cursor()
-        cursor.execute("SELECT * FROM journals WHERE id_journal = ?", (id_journal,))
-        return cursor.fetchone()
+async def get_listing_by_id(db: AsyncSession, id_journal: int) -> Journal | None:
+
+    result = await db.get(
+        Journal, id_journal
+    )  # db.get() → when we have ID (primary key)
+    return result
 
 
-def insert_save_listings(datestamp, journal):
+async def insert_listings(db: AsyncSession, journal: str) -> Journal:
 
-    with connect_database() as conn:
-        cursor = conn.cursor()
-        cursor.execute(
-            "INSERT INTO journals (datestamp, journal) VALUES (?,?)",
-            (datestamp, journal),
-        )
-        conn.commit()
-    return get_listing_by_id(cursor.lastrowid)
+    journal = Journal(journal=journal)
+
+    db.add(journal)
+    await db.commit()
+    await db.refresh(journal)
+    return journal
 
 
-def id_exists(id_journal):
-    with connect_database() as conn:
-        cursor = conn.cursor()
-        cursor.execute("SELECT 1 FROM journals WHERE id_journal = ?", (id_journal,))
-        return cursor.fetchone() is not None
+async def id_exists(db: AsyncSession, choice_id: int) -> bool:
+
+    result = await db.get(Journal, choice_id)
+    return result is not None
 
 
-def delete_listings(choice_id):
+async def delete_listings(db: AsyncSession, choice_id: int) -> Journal | None:
+    
+    journal_to_delete = await db.get(Journal, choice_id)
+    
+    if journal_to_delete is None:
+        return False
+    
+    await db.delete(journal_to_delete)
+    await db.commit()
+    
+    return journal_to_delete
 
-    with connect_database() as conn:
-        cursor = conn.cursor()
-        cursor.execute("DELETE FROM journals WHERE id_journal = ?", (choice_id,))
-        conn.commit()
-        return cursor.rowcount
+async def update_listings(db: AsyncSession, journal:str,  choice_id: int) -> Journal | None:
+    
+    journal_to_update = await db.get(Journal, choice_id)
+    
+    if journal_to_update is None:
+        return False
+    
+    journal_to_update.journal = journal
+    journal_to_update.journal_timestamp = datetime.now()
+    
+    await db.commit()
+    await db.refresh(journal_to_update)
+    
+    return journal_to_update
 
 
-def update_listings(datestamp, journal, id_journal):
 
-    with connect_database() as conn:
-        cursor = conn.cursor()
-        cursor.execute(
-            """
-                       UPDATE journals
-                       SET datestamp = ?, journal = ?
-                       WHERE id_journal = ?
-                       """,
-            (datestamp, journal, id),
-        )
-        conn.commit()
-        return get_listing_by_id(id_journal)
+async def search_in_listings(db: AsyncSession,search_text:str) -> list[Journal]:
+    
+    statement = select(Journal).where(Journal.journal.match("search_text"))
+    
+    result = await db.execute(statement)
 
-
-def search_in_listings(search_text):
-
-    with connect_database() as conn:
-        cursor = conn.cursor()
-        cursor.execute(
-            "SELECT * FROM journals WHERE journal LIKE ?", (f"%{search_text}%",)
-        )
-        return cursor.fetchall()
+    return result.scalars().all()

@@ -1,4 +1,6 @@
 from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi.security import HTTPBasic, HTTPBasicCredentials
+from models import User
 from schemas import JournalCreate, JournalUpdate, JournalRead
 from repositories.data_connections import get_db
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,8 +13,25 @@ from services.services_journal import (
     update_journal,
     get_journal_by_id,
 )
+from services.services_user import authenticate_user
 
 app = FastAPI()
+
+security = HTTPBasic()
+
+
+async def get_current_user(
+    credentials: HTTPBasicCredentials = Depends(security),
+    db: AsyncSession = Depends(get_db),
+) -> User:
+    user = await authenticate_user(db, credentials.username, credentials.password)
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password",
+            headers={"WWW-Authenticate": "Basic"},
+        )
+
 
 @app.get("/journals/search", response_model=list[JournalRead])
 async def search_for_journal(text_to_search: str, db: AsyncSession = Depends(get_db)):

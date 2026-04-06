@@ -26,6 +26,6 @@ class Journal(Base):
     journal: Mapped[str] = mapped_column(Text, nullable=False)
     journal_timestamp: Mapped[datetime] = mapped_column(default=datetime.now, nullable=False)
     user_id: Mapped[int] = mapped_column(
-        ForeignKey("user_account.user_id"), nullable=True
+        ForeignKey("user_account.user_id"), nullable=False
     )
     user: Mapped["User"] = relationship(back_populates="journals")

@@ -1,5 +1,5 @@
-from pydantic import BaseModel, Field
-import datetime
+from pydantic import BaseModel, ConfigDict, Field
+from datetime import datetime
 
 class JournalBase(BaseModel):
     journal: str = Field(min_length=1, max_length=5000)
@@ -14,8 +14,9 @@ class JournalUpdate(JournalBase):
 
 
 class JournalRead(BaseModel):
-    id_journal: int
-    datestamp: datetime
+    model_config = ConfigDict(from_attributes=True) # Enables ORM mode
+    journal_id: int
+    journal_timestamp: datetime
     journal: str
 
 

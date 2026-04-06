@@ -1,39 +1,29 @@
 import repositories.datafuncs_journal as repo
-import datetime
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
-def timestamp():  # timestamp for funcs
-    return datetime.datetime.now().strftime("%A, %d. %B %Y %I:%M%p")
+async def add_journal(db: AsyncSession, text: str):
+    return await repo.insert_listings(db, text)
 
 
-def add_journal(text):
-    repo.insert_save_listings(timestamp(), text)
+async def id_journal_exists(db: AsyncSession, id_journal: int):
+    return await repo.id_exists(db, id_journal)
 
 
-def id_journal_exists(id_journal):
-    return repo.id_exists(id_journal)
+async def get_journal_by_id(db: AsyncSession, id_journal: int):
+    return await repo.get_listing_by_id(db, id_journal)
 
 
-def get_journal_by_id(id_journal):
-    return repo.get_listing_by_id(id_journal)
+async def print_journal(db: AsyncSession,):
+    return await repo.get_all_listings(db)
 
 
-def print_journal():
-    return repo.get_all_listings()
+async def delete_journal(db: AsyncSession, id_journal: int):
+    return await repo.delete_listings(db, id_journal)
 
 
-def delete_journal(id_journal):
-    return repo.delete_listings(id_journal)
+async def update_journal(db: AsyncSession, id_journal: int, new_text: str):
+    return await repo.update_listings(db, new_text, id_journal)
 
-
-def update_journal(id_journal, new_text):
-    used_timestamp = timestamp()  # For the same timestamp for user and databse
-    data_to_update = repo.update_listings(used_timestamp, new_text, id_journal)
-    return data_to_update
-
-def search_journal(text_to_search):
-    return repo.search_in_listings(text_to_search)
-
-#for HTTP, empty list is usually better than a message
-#for CLI, a message is helpful
-#If there are no rows, repo.get_all_listings() already returns []
+async def search_journal(db: AsyncSession, text_to_search: str):
+    return await repo.search_in_listings(db, text_to_search)

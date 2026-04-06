@@ -1,7 +1,7 @@
-from fastapi import FastAPI, HTTPException, status
-from models import JournalCreate, JournalUpdate, JournalRead
-from repositories.data_connections import create_table_in_db
-from contextlib import asynccontextmanager
+from fastapi import Depends, FastAPI, HTTPException, status
+from schemas import JournalCreate, JournalUpdate, JournalRead
+from repositories.data_connections import get_db
+from sqlalchemy.ext.asyncio import AsyncSession
 from services.services_journal import (
     add_journal,
     delete_journal,
@@ -12,77 +12,49 @@ from services.services_journal import (
     get_journal_by_id,
 )
 
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    create_table_in_db()  # will be executed before the application starts
-    yield  # will be executed after the application has finished
-
-
-app = FastAPI(lifespan=lifespan)
-
-
-def get_journal_row(
-    row,
-) -> JournalRead:  # changes SQLite rows into JSON-style dictionaries
-    data = JournalRead(
-        id_journal=row[0],
-        datestamp=row[1],
-        journal=row[2],
-    )
-    return data
-
+app = FastAPI()
 
 @app.get("/journals/search", response_model=list[JournalRead])
-def search_for_journal(text_to_search: str):
-
-    results = search_journal(text_to_search)
-    found_data = []
-
-    for row in results:
-        found_data.append(get_journal_row(row))
-
-    return found_data
+async def search_for_journal(text_to_search: str, db: AsyncSession = Depends(get_db)):
+    return await search_journal(db, text_to_search)
 
 
 @app.get("/journals/{journal_id}", response_model=JournalRead)
-def get_one_journal(journal_id: int):
-    row = get_journal_by_id(journal_id)
+async def get_one_journal(journal_id: int, db: AsyncSession = Depends(get_db)):
+
+    row = await get_journal_by_id(db, journal_id)
 
     if not row:
         raise HTTPException(status_code=404, detail="Journal not found")
-
-    return get_journal_row(row)
+    
+    return row
 
 
 @app.get("/journals", response_model=list[JournalRead])
-def get_journals():
-    data = print_journal()
-    results = []
-
-    for row in data:
-        results.append(get_journal_row(row))
-
-    return results
+async def get_journals(db: AsyncSession = Depends(get_db)):
+    return await print_journal(db)
 
 
 @app.post("/journals", status_code=status.HTTP_201_CREATED)
-def create_journal(journal: JournalCreate):
-    add_journal(journal.journal)
-    return {"message": "Created"}
+async def create_journal(journal: JournalCreate, db: AsyncSession = Depends(get_db)):
+    return await add_journal(db, journal.journal)
 
 
 @app.delete("/journals/{journal_id}")
-def erase_journal(journal_id: int):
-    if not id_journal_exists(journal_id):
+async def erase_journal(journal_id: int, db: AsyncSession = Depends(get_db)):
+
+    if not await id_journal_exists(db, journal_id):
         raise HTTPException(status_code=404, detail="Journal not found")
-    delete_journal(journal_id)
-    return {"message": "Deleted"}
+
+    return await delete_journal(db, journal_id)
 
 
-@app.put("/journals/{journal_id}")
-def edit_journal(journal_id: int, journal: JournalUpdate):
-    if not id_journal_exists(journal_id):
+@app.put("/journals/{journal_id}", response_model=JournalRead)
+async def edit_journal(
+    journal_id: int, journal: JournalUpdate, db: AsyncSession = Depends(get_db)
+):
+
+    if not await id_journal_exists(db, journal_id):
         raise HTTPException(status_code=404, detail="Journal not found")
-    update_journal(journal_id, journal.journal)
-    return {"message": "Updated"}
+
+    return await update_journal(db, journal_id, journal.journal)

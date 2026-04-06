@@ -1,5 +1,3 @@
-
-
 from sqlalchemy import String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy import ForeignKey
@@ -9,7 +7,6 @@ from datetime import datetime
 
 class Base(DeclarativeBase):
     pass
-
 
 
 class User(Base):
@@ -27,9 +24,8 @@ class Journal(Base):
 
     journal_id: Mapped[int] = mapped_column(primary_key=True)
     journal: Mapped[str] = mapped_column(Text, nullable=False)
-    journal_timestamp: Mapped[datetime] = mapped_column(default=datetime.now)
-    user_id: Mapped[int] = mapped_column(ForeignKey("user_account.ucer_id"))
+    journal_timestamp: Mapped[datetime] = mapped_column(default=datetime.now, nullable=False)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("user_account.user_id"), nullable=True
+    )
     user: Mapped["User"] = relationship(back_populates="journals")
-
-
-

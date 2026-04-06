@@ -1,9 +1,7 @@
-import datetime
-
+from datetime import datetime
 from sqlalchemy import select
-
 from .data_connections import AsyncSession
-from models import User, Journal
+from models import Journal
 
 
 async def get_all_listings(db: AsyncSession) -> list[Journal]:
@@ -64,9 +62,9 @@ async def update_listings(db: AsyncSession, journal:str,  choice_id: int) -> Jou
 
 
 
-async def search_in_listings(db: AsyncSession,search_text:str) -> list[Journal]:
+async def search_in_listings(db: AsyncSession, search_text:str) -> list[Journal]:
     
-    statement = select(Journal).where(Journal.journal.match("search_text"))
+    statement = select(Journal).where(Journal.journal.ilike(f"%{search_text}%"))
     
     result = await db.execute(statement)
 

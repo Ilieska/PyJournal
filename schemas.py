@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from datetime import datetime
 
 
@@ -8,7 +8,7 @@ class JournalBase(BaseModel):
 
 class UserBase(BaseModel):
     user_name: str = Field(min_length=1, max_length=30)
-    user_email: str = Field(min_length=1, max_length=255)
+    user_email: EmailStr
 
 
 class JournalCreate(JournalBase):
@@ -30,7 +30,17 @@ class JournalRead(BaseModel):
 class UserRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     user_id: int
-    user_email: str
+    user_name: str
+    user_email: EmailStr
+
+
+class UserCreate(UserBase):
+    password: str = Field(min_length=8, max_length=255)
+
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str
 
 
 class MessageResponse(BaseModel):

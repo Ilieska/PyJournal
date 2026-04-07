@@ -12,3 +12,6 @@ wheels/
 # local sqlite db
 *.db
 database/*.db
+
+# SECRET-KEY
+.env

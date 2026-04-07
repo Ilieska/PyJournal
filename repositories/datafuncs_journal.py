@@ -34,7 +34,7 @@ async def insert_listings(db: AsyncSession, journal: str, user_id: int) -> Journ
 
 async def id_exists(db: AsyncSession, choice_id: int, user_id: int) -> bool:
 
-    result = await db.get(Journal, choice_id, user_id)
+    result = await get_listing_by_id(db, choice_id, user_id)
     return result is not None
 
 
@@ -42,7 +42,7 @@ async def delete_listings(
     db: AsyncSession, choice_id: int, user_id: int
 ) -> Journal | None:
 
-    journal_to_delete = await db.get(Journal, choice_id, user_id)
+    journal_to_delete = await get_listing_by_id(db, choice_id, user_id)
 
     if journal_to_delete is None:
         return None
@@ -57,7 +57,7 @@ async def update_listings(
     db: AsyncSession, journal: str, choice_id: int, user_id: int
 ) -> Journal | None:
 
-    journal_to_update = await db.get(Journal, choice_id, user_id)
+    journal_to_update = await get_listing_by_id(db, choice_id, user_id)
 
     if journal_to_update is None:
         return None

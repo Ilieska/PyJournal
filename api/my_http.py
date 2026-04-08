@@ -127,10 +127,6 @@ async def erase_journal(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-
-    if not await id_journal_exists(db, journal_id, current_user.user_id):
-        raise HTTPException(status_code=404, detail="Journal not found")
-
     return await delete_journal(db, journal_id, current_user.user_id)
 
 

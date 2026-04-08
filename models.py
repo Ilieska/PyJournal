@@ -2,7 +2,7 @@ from sqlalchemy import String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy import ForeignKey
 from sqlalchemy.orm import relationship
-from datetime import datetime
+from datetime import UTC, datetime
 
 
 class Base(DeclarativeBase):
@@ -24,7 +24,7 @@ class Journal(Base):
 
     journal_id: Mapped[int] = mapped_column(primary_key=True)
     journal: Mapped[str] = mapped_column(Text, nullable=False)
-    journal_timestamp: Mapped[datetime] = mapped_column(default=datetime.now, nullable=False)
+    journal_timestamp: Mapped[datetime] = mapped_column(default=datetime.now(UTC), nullable=False)
     user_id: Mapped[int] = mapped_column(
         ForeignKey("user_account.user_id"), nullable=False
     )

@@ -6,18 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from pwdlib import PasswordHash
 import jwt
-import os
-from dotenv import load_dotenv
+from config.settings import ACCESS_TOKEN_EXPIRE_MINUTES, ALGORITHM, SECRET_KEY
 
-
-# Load variables from .env into the environment
-load_dotenv()
-SECRET_KEY = os.getenv("SECRET_KEY")
-if not SECRET_KEY:
-    raise RuntimeError("SECRET_KEY is not set. Add it to your .env file.")
-
-ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
 
 hasher = PasswordHash.recommended()

@@ -1,3 +1,6 @@
+
+from fastapi import HTTPException
+
 import repositories.datafuncs_journal as repo
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,6 +22,14 @@ async def print_journal(db: AsyncSession, user_id: int):
 
 
 async def delete_journal(db: AsyncSession, id_journal: int, user_id: int):
+    
+    journal = await repo.get_listing_by_id(db, id_journal, user_id)
+    
+    if not journal:
+        raise HTTPException(status_code=404, detail="Journal not found")
+
+    if journal.user_id != user_id:
+        raise HTTPException(status_code=404, detail="Forbidden")
     return await repo.delete_listings(db, id_journal, user_id)
 
 

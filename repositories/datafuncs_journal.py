@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime
 from sqlalchemy import select
 from .data_connections import AsyncSession
 from models import Journal
@@ -63,7 +63,7 @@ async def update_listings(
         return None
 
     journal_to_update.journal = journal
-    journal_to_update.journal_timestamp = datetime.now()
+    journal_to_update.journal_timestamp = datetime.now(UTC)
 
     await db.commit()
     await db.refresh(journal_to_update)

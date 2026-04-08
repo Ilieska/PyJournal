@@ -4,10 +4,7 @@ from sqlalchemy.ext.asyncio import (
     AsyncSession
     )
 from typing import AsyncGenerator
-
-
-DATABASE_URL = "postgresql+asyncpg://postgres:asdasd@localhost:5432/journals"
-
+from config.settings import DATABASE_URL
 
 # Engine is a factory that can create new database connections,
 # which also holds onto connections inside of a Connection Pool for fast reuse

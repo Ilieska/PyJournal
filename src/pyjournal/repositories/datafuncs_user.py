@@ -1,7 +1,7 @@
 from sqlalchemy import select
 
-from .data_connections import AsyncSession
-from models import User
+from ..db.data_connections import AsyncSession
+from src.pyjournal.db.models import User
 
 
 async def get_user_by_id(db: AsyncSession, user_id: int) -> User | None:

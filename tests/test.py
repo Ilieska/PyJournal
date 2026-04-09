@@ -2,7 +2,7 @@ import random
 import string
 from io import StringIO
 from datetime import datetime, timedelta
-from database import connect_database
+from src.pyjournal.db import connect_database
 
 def generate_and_insert_copy(n, text_size=10000, batch_size=5000):
     base_date = datetime.now()

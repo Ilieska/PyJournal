@@ -1,12 +1,12 @@
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 
-from models import User
-import repositories.datafuncs_user as repo
+from src.pyjournal.db.models import User
+import src.pyjournal.repositories.datafuncs_user as repo
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pwdlib import PasswordHash
 import jwt
-from config.settings import ACCESS_TOKEN_EXPIRE_MINUTES, ALGORITHM, SECRET_KEY
+from src.pyjournal.core.config import ACCESS_TOKEN_EXPIRE_MINUTES, ALGORITHM, SECRET_KEY
 
 
 
@@ -40,7 +40,7 @@ async def authenticate_user(
 
 
 def create_access_token(user: User) -> str:
-    expire = datetime.now(UTC) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    expire = datetime.now() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     to_encode = {
         "sub": str(user.user_id),
         "email": user.user_email,

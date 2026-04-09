@@ -3,27 +3,22 @@ from fastapi.security import (
     OAuth2PasswordBearer,
     OAuth2PasswordRequestForm,
 )
-from models import User
-from schemas import (
-    JournalCreate,
-    JournalUpdate,
-    JournalRead,
-    Token,
-    UserCreate,
-    UserRead,
-)
-from repositories.data_connections import get_db
+from src.pyjournal.db.models import User
+from src.pyjournal.schemas.journal import JournalCreate, JournalUpdate, JournalRead
+from src.pyjournal.schemas.user import UserCreate, UserRead
+from src.pyjournal.schemas.token import Token
+
+from src.pyjournal.db.data_connections import get_db
 from sqlalchemy.ext.asyncio import AsyncSession
-from services.services_journal import (
+from src.pyjournal.services.services_journal import (
     add_journal,
     delete_journal,
-    id_journal_exists,
     print_journal,
     search_journal,
     update_journal,
     get_journal_by_id,
 )
-from services.services_user import (
+from src.pyjournal.services.services_user import (
     add_user,
     authenticate_user,
     create_access_token,
@@ -137,8 +132,4 @@ async def edit_journal(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-
-    if not await id_journal_exists(db, journal_id, current_user.user_id):
-        raise HTTPException(status_code=404, detail="Journal not found")
-
     return await update_journal(db, journal_id, journal.journal, current_user.user_id)

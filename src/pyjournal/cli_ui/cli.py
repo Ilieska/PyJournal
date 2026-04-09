@@ -1,5 +1,5 @@
 import argparse
-import services.services_journal as service
+import src.pyjournal.services.services_journal as service
 
 
 def not_data():

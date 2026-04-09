@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import (
     AsyncSession
     )
 from typing import AsyncGenerator
-from config.settings import DATABASE_URL
+from src.pyjournal.core.config import DATABASE_URL
 
 # Engine is a factory that can create new database connections,
 # which also holds onto connections inside of a Connection Pool for fast reuse

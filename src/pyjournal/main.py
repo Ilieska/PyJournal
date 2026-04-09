@@ -1,4 +1,4 @@
-from cli_ui.cli import cli_main
+from src.pyjournal.cli_ui.cli import cli_main
 
 
 def  handle_generic_exception(e):

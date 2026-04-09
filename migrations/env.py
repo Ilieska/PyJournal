@@ -6,8 +6,8 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
-from models import Base
-from repositories.data_connections import DATABASE_URL
+from src.pyjournal.db.models import Base
+from src.pyjournal.db.data_connections import DATABASE_URL
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

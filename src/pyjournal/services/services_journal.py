@@ -1,7 +1,7 @@
-
 from fastapi import HTTPException
 
-import repositories.datafuncs_journal as repo
+from src.pyjournal.core.exceptions import Forbidden, NotFound
+import src.pyjournal.repositories.datafuncs_journal as repo
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -22,20 +22,30 @@ async def print_journal(db: AsyncSession, user_id: int):
 
 
 async def delete_journal(db: AsyncSession, id_journal: int, user_id: int):
-    
+
     journal = await repo.get_listing_by_id(db, id_journal, user_id)
-    
+
     if not journal:
-        raise HTTPException(status_code=404, detail="Journal not found")
+        raise NotFound("Journal not found")
 
     if journal.user_id != user_id:
-        raise HTTPException(status_code=404, detail="Forbidden")
+        raise Forbidden("Not allowed")
+
     return await repo.delete_listings(db, id_journal, user_id)
 
 
 async def update_journal(
     db: AsyncSession, id_journal: int, new_text: str, user_id: int
 ):
+    
+    journal = await repo.get_listing_by_id(db, id_journal, user_id)
+   
+    if not journal:
+        raise NotFound("Journal not found")
+
+    if journal.user_id != user_id:
+        raise Forbidden("Not allowed")
+    
     return await repo.update_listings(db, new_text, id_journal, user_id)
 
 

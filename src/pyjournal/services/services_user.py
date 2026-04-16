@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 
 from src.pyjournal.db.models import User
-import src.pyjournal.repositories.datafuncs_user as repo
+import src.pyjournal.repositories.user_repositories as repo
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pwdlib import PasswordHash

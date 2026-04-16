@@ -1,13 +1,16 @@
 import requests
+import uuid
 from conftest import base_url, auth_headers, journal_factory
 
 
+# ========================LOG IN TEST=============================
 def test_journals_requires_login(base_url):
     response = requests.get(base_url + "/journals")
 
     assert response.status_code == 401
 
 
+# ========================CREATE JOURNAL TEST=============================
 def test_create_journal(journal_factory):
 
     response, body = journal_factory("Creating a new journal from test")
@@ -21,6 +24,18 @@ def test_create_journal(journal_factory):
     assert "user_id" in body
 
 
+def test_create_journal_empty_text(base_url, auth_headers):
+
+    response = requests.post(
+        base_url + "/journals",
+        json={"journal": ""},
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 422
+
+
+# ========================GET JOURNALS TEST=============================
 def test_get_all_journals_empty_list(base_url, auth_headers):
 
     response = requests.get(
@@ -37,7 +52,7 @@ def test_get_all_journals_empty_list(base_url, auth_headers):
 
 def test_get_all_journals(base_url, auth_headers, journal_factory):
 
-    response, journal = journal_factory("Creating a new journal for list")
+    _, journal = journal_factory("Creating a new journal for list")
 
     journal_text = journal["journal"]
 
@@ -53,13 +68,15 @@ def test_get_all_journals(base_url, auth_headers, journal_factory):
     assert any(i["journal"] == journal_text for i in body)
 
 
+# ========================SEARCH IN JOURNAL TEST=============================
 def test_search_journal_found(base_url, auth_headers, journal_factory):
 
     journal_factory()
 
+    text_to_search = "test"
     response_found = requests.get(
         base_url + "/journals/search",
-        params={"text_to_search": "test"},
+        params={"text_to_search": text_to_search},
         headers=auth_headers,
     )
 
@@ -71,12 +88,209 @@ def test_search_journal_found(base_url, auth_headers, journal_factory):
 
 
 def test_search_journal_not_found(base_url, auth_headers, journal_factory):
+
+    journal_factory()
+    text_to_search = "Python"
+
     response_not_found = requests.get(
         base_url + "/journals/search",
-        params={"text_to_search": "Python"},
+        params={"text_to_search": text_to_search},
         headers=auth_headers,
     )
 
     assert response_not_found.status_code == 200
     body = response_not_found.json()
     assert body == []
+
+def test_search_journal_case_insensitive(base_url, auth_headers, journal_factory):
+    
+    _, journal = journal_factory()
+    text_to_search = "TEST"
+
+    response = requests.get(
+        base_url + "/journals/search",
+        params={"text_to_search": text_to_search},
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert any(journal["journal"] == i["journal"] for i in body)
+
+
+# ========================GET ONE JOURNAL TEST=============================
+def test_get_one_journal(base_url, auth_headers, journal_factory):
+
+    _, journal = journal_factory()
+
+    journal_id = journal["journal_id"]
+
+    response = requests.get(
+        base_url + f"/journals/{journal_id}",
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 200
+
+    body = response.json()
+    assert body["journal_id"] == journal_id
+    assert body["journal"] == journal["journal"]
+
+
+def test_get_one_journal_not_found(base_url, auth_headers, journal_factory):
+
+    journal_factory()
+
+    journal_id = uuid.uuid4().int & 0x7FFFFFFF  # for 32bit
+
+    response = requests.get(
+        base_url + f"/journals/{journal_id}",
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 404
+    body = response.json()
+    assert body["detail"] == "Journal not found"
+
+
+def test_get_one_journal_invalid_id(base_url, auth_headers, journal_factory):
+
+    journal_factory()
+
+    huge_id = uuid.uuid4().int
+    str_id = "abc"
+    journal_id = str_id or huge_id
+
+    response = requests.get(
+        base_url + f"/journals/{journal_id}",
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 422
+    # invalid path input, like "abc" or huge out-of-range number
+
+
+# ========================DELETE JOURNAL TEST=============================
+def test_delete_journal(base_url, auth_headers, journal_factory):
+
+    _, journal = journal_factory()
+    journal_id = journal["journal_id"]
+
+    response = requests.delete(
+        base_url + f"/journals/{journal_id}",
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 200
+
+    response_get = requests.get(
+        base_url + f"/journals/{journal_id}",
+        headers=auth_headers,
+    )
+
+    assert response_get.status_code == 404
+
+
+def test_delete_journal_not_found(base_url, auth_headers, journal_factory):
+
+    journal_factory()
+    journal_id = uuid.uuid4().int & 0x7FFFFFFF  # for 32bit
+
+    response = requests.delete(
+        base_url + f"/journals/{journal_id}",
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 404
+
+
+def test_delete_journal_invalid_id(base_url, auth_headers, journal_factory):
+
+    huge_id = uuid.uuid4().int
+    str_id = "abc"
+
+    journal_factory()
+    journal_id = str_id or huge_id
+
+    response = requests.delete(
+        base_url + f"/journals/{journal_id}",
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 422
+
+
+# ========================EDIT JOURNAL TEST=============================
+def test_edit_journal(base_url, auth_headers, journal_factory):
+
+    _, journal = journal_factory()
+    journal_id = journal["journal_id"]
+
+    response_one = requests.get(
+        base_url + f"/journals/{journal_id}",
+        headers=auth_headers,
+    )
+
+    assert response_one.status_code == 200
+
+    new_text = "Updated journal"
+
+    response_two = requests.put(
+        base_url + f"/journals/{journal_id}",
+        json={"journal": new_text},
+        headers=auth_headers,
+    )
+    assert response_two.status_code == 200
+
+    body = response_two.json()
+    assert body["journal"] == "Updated journal"
+
+
+def test_edit_journal_not_found(base_url, auth_headers, journal_factory):
+
+    journal_factory()
+    journal_id = uuid.uuid4().int & 0x7FFFFFFF  # for 32bit
+
+    response = requests.get(
+        base_url + f"/journals/{journal_id}",
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 404
+
+
+def test_edit_journal_invalid_id(base_url, auth_headers, journal_factory):
+
+    huge_id = uuid.uuid4().int
+    str_id = " "  # handle also space(empty) string
+
+    journal_factory()
+    journal_id = str_id or huge_id
+
+    response = requests.put(
+        base_url + f"/journals/{journal_id}",
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 422
+
+def test_update_journal_empty_text(base_url, auth_headers, journal_factory):
+
+    _, journal = journal_factory()
+    journal_id = journal["journal_id"]
+
+    response_one = requests.get(
+        base_url + f"/journals/{journal_id}",
+        headers=auth_headers,
+    )
+
+    assert response_one.status_code == 200
+
+    new_text = ""
+
+    response_two = requests.put(
+        base_url + f"/journals/{journal_id}",
+        json={"journal": new_text},
+        headers=auth_headers,
+    )
+    assert response_two.status_code == 422

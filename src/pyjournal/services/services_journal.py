@@ -1,7 +1,7 @@
 from fastapi import HTTPException
 
 from src.pyjournal.core.exceptions import Forbidden, NotFound
-import src.pyjournal.repositories.datafuncs_journal as repo
+import src.pyjournal.repositories.journal_repositories as repo
 from sqlalchemy.ext.asyncio import AsyncSession
 
 

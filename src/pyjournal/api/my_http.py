@@ -1,8 +1,12 @@
-from fastapi import Depends, FastAPI, HTTPException, status
+from typing import Annotated
+
+from fastapi import Depends, FastAPI, HTTPException, Path, status
+from fastapi.responses import JSONResponse
 from fastapi.security import (
     OAuth2PasswordBearer,
     OAuth2PasswordRequestForm,
 )
+from src.pyjournal.core.exceptions import NotFound
 from src.pyjournal.db.models import User
 from src.pyjournal.schemas.journal import JournalCreate, JournalUpdate, JournalRead
 from src.pyjournal.schemas.user import UserCreate, UserRead
@@ -73,7 +77,7 @@ async def register_user(user: UserCreate, db: AsyncSession = Depends(get_db)):
 
 
 # Journals #
-
+JournalId = Annotated[int, Path(ge=1, le=2147483647)] #Prevent a huge number ID - bad input
 
 @app.get("/journals/search", response_model=list[JournalRead])
 async def search_for_journal(
@@ -86,7 +90,7 @@ async def search_for_journal(
 
 @app.get("/journals/{journal_id}", response_model=JournalRead)
 async def get_one_journal(
-    journal_id: int,
+    journal_id: JournalId,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -118,7 +122,7 @@ async def create_journal(
 
 @app.delete("/journals/{journal_id}", response_model=JournalRead)
 async def erase_journal(
-    journal_id: int,
+    journal_id: JournalId,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -127,9 +131,16 @@ async def erase_journal(
 
 @app.put("/journals/{journal_id}", response_model=JournalRead)
 async def edit_journal(
-    journal_id: int,
+    journal_id: JournalId,
     journal: JournalUpdate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     return await update_journal(db, journal_id, journal.journal, current_user.user_id)
+
+@app.exception_handler(NotFound)
+async def not_found_handler(request, exc):
+    return JSONResponse(
+        status_code=404,
+        content={"detail": str(exc)}
+    )

@@ -77,7 +77,10 @@ async def register_user(user: UserCreate, db: AsyncSession = Depends(get_db)):
 
 
 # Journals #
-JournalId = Annotated[int, Path(ge=1, le=2147483647)] #Prevent a huge number ID - bad input
+JournalId = Annotated[
+    int, Path(ge=1, le=2147483647)
+]  # Prevent a huge number ID - bad input
+
 
 @app.get("/journals/search", response_model=list[JournalRead])
 async def search_for_journal(
@@ -99,6 +102,9 @@ async def get_one_journal(
 
     if not row:
         raise HTTPException(status_code=404, detail="Journal not found")
+
+    if row.user_id != current_user.user_id:
+        raise HTTPException(status_code=403)
 
     return row
 
@@ -138,9 +144,7 @@ async def edit_journal(
 ):
     return await update_journal(db, journal_id, journal.journal, current_user.user_id)
 
+
 @app.exception_handler(NotFound)
 async def not_found_handler(request, exc):
-    return JSONResponse(
-        status_code=404,
-        content={"detail": str(exc)}
-    )
+    return JSONResponse(status_code=404, content={"detail": str(exc)})

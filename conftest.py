@@ -13,19 +13,22 @@ def base_url():
 
 
 @pytest.fixture
-def new_user():
+def user_factory(base_url):
+    def create_user():
+        unique = uuid.uuid4().hex[:8]
+        return {
+            "user_name": f"user_{unique}",
+            "user_email": f"user_{unique}@example.com",
+            "password": "strongpass123",
+        }
 
-    unique = uuid.uuid4().hex[:8]
-    return {
-        "user_name": f"user_{unique}",
-        "user_email": f"user_{unique}@example.com",
-        "password": "strongpass123",
-    }
+    return create_user
 
 
 @pytest.fixture
-def registered_user(new_user):
+def registered_user(user_factory):
 
+    new_user = user_factory()
     response = requests.post(
         BASE_URL + "/user/register",
         json=new_user,
@@ -49,6 +52,7 @@ def access_token(registered_user):
     return response.json()["access_token"]
 
 
+# --- for one user
 @pytest.fixture
 def auth_headers(access_token):
     return {"Authorization": f"Bearer {access_token}"}
@@ -65,5 +69,38 @@ def journal_factory(base_url, auth_headers):
 
         assert response.status_code == 201
         return response, response.json()
-    
+
     return created_journal
+
+
+@pytest.fixture
+def auth_users(base_url, user_factory):
+    user_a = user_factory()
+    user_b = user_factory()
+
+    # register
+    requests.post(base_url + "/user/register", json=user_a)
+    requests.post(base_url + "/user/register", json=user_b)
+
+    # login A
+    login_a = requests.post(
+        base_url + "/auth/token",
+        data={
+            "username": user_a["user_email"],
+            "password": user_a["password"],
+        },
+    )
+
+    # login B
+    login_b = requests.post(
+        base_url + "/auth/token",
+        data={
+            "username": user_b["user_email"],
+            "password": user_b["password"],
+        },
+    )
+
+    headers_a = {"Authorization": f"Bearer {login_a.json()['access_token']}"}
+    headers_b = {"Authorization": f"Bearer {login_b.json()['access_token']}"}
+
+    return headers_a, headers_b

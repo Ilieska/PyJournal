@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+from sqlalchemy.exc import IntegrityError
 
 from src.pyjournal.db.models import User
 import src.pyjournal.repositories.user_repositories as repo
@@ -9,8 +10,8 @@ import jwt
 from src.pyjournal.core.config import ACCESS_TOKEN_EXPIRE_MINUTES, ALGORITHM, SECRET_KEY
 
 
-
 hasher = PasswordHash.recommended()
+
 
 def hash_password(password: str) -> str:
     return hasher.hash(password)
@@ -19,11 +20,12 @@ def hash_password(password: str) -> str:
 async def add_user(
     db: AsyncSession, user_name: str, user_email: str, password: str
 ) -> User:
-    existing_user = await repo.get_user_by_email(db, user_email)
-    if existing_user is not None:
-        raise ValueError("User email already exists")
 
-    return await repo.insert_user(db, user_name, user_email, hash_password(password))
+    try:
+        return await repo.insert_user(db, user_name, user_email, hash_password(password))
+    except IntegrityError:
+        await db.rollback()
+        raise ValueError("User email already exists")
 
 
 async def authenticate_user(
